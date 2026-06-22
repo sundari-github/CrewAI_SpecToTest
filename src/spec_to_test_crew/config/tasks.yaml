@@ -1,0 +1,97 @@
+task_elaborate_story:
+  description: >
+    Take the incoming user story brief: '{user_story_brief}'. Read and analyze this API specification: '{api_specification}'.
+    Expand the brief into a technically grounded Agile User Story. Do not summarize the specification generically.
+    Explicitly identify the relevant endpoints, request methods, required fields, optional fields, response fields,
+    validation rules, business rules, dependencies, assumptions, and failure conditions. If the specification is ambiguous,
+    call out the ambiguity instead of inventing details.
+  expected_output: >
+    A markdown document with these sections: User Story, Business Context, Endpoint Inventory, Request Payload Details,
+    Response Expectations, Validation Rules, Failure Scenarios, Assumptions, and Open Questions.
+    The output must name concrete fields and constraints from the API specification wherever possible.
+  agent: requirements_analyst
+
+task_generate_acceptance_criteria:
+  description: >
+    Review the elaborated user story from the previous task and cross-reference this API specification to ensure everything is covered: '{api_specification}'.
+    Draft a thorough set of Acceptance Criteria written in Given-When-Then format. The criteria must be grouped by category and include
+    happy path behavior, required field validation, invalid input handling, unsupported values, authentication or authorization failures,
+    timeout or empty-response behavior, and any important edge conditions implied by the specification. Avoid generic statements and use
+    concrete field names, behaviors, and outcomes wherever possible.
+  expected_output: >
+    A markdown document containing grouped Gherkin-style Acceptance Criteria under the headings Happy Path, Validation, Error Handling,
+    Authorization, and Boundary or Edge Cases. Provide a substantial set of criteria in each relevant section rather than a short summary.
+  agent: qa_lead
+
+task_generate_test_cases:
+  description: >
+    Analyze the Acceptance Criteria from the previous task. Using the constraints outlined in this API specification: '{api_specification}',
+    build a complete test suite. Group the tests into Positive Cases, Negative Cases, and Boundary Edge Cases.
+    Every test case must trace back to a concrete API behavior, field, schema rule, or status code.
+    Include realistic preconditions, representative input data, clear execution steps, and precise expected outcomes.
+    Ensure the matrix covers valid creation or update flows, missing mandatory fields, invalid formats, null handling,
+    unsupported enum or code values, max-length violations, nested object or array behaviors, and partial update scenarios when relevant.
+    Use the Acceptance Criteria as the primary source and the API specification as the source of field-level detail.
+    Produce a materially complete suite rather than a short sample: create multiple cases per major behavior area.
+    Do not use generic test data labels like "valid payload". Instead, name the exact fields or payload fragment being varied.
+    For each negative or edge case, specify the exact invalid or boundary value and the expected API error or validation result.
+    If a criterion implies several validations, split them into separate test rows instead of collapsing them into one broad test.
+    Format the output as structured markdown sections, not as a markdown table.
+  expected_output: >
+    A markdown test suite grouped by Positive Cases, Negative Cases, and Boundary Edge Cases.
+    Include a substantial suite with at least 12 test cases unless the specification genuinely provides fewer distinct behaviors.
+    For each test case, use this exact section structure:
+    Test Case ID
+    Category
+    Endpoint or Operation
+    Preconditions
+    Test Data
+    Steps
+    Expected Result
+    Specification Traceability
+    The Test Data section must include the exact field names and representative values under test.
+    The Specification Traceability section must reference both the acceptance criterion topic and the relevant API field, rule, or status code.
+  agent: test_engineer
+
+task_review_test_suite:
+  description: >
+    Review the Acceptance Criteria from the earlier task, the generated test suite from the immediately previous task,
+    and this API specification: '{api_specification}'. Audit the test suite instead of rewriting it.
+    Determine whether every major acceptance criterion, field validation, status code, schema rule, and meaningful edge case
+    is covered by at least one concrete test. Identify rows that are vague, duplicated, weakly traceable, or missing exact field names,
+    representative values, or expected validation outcomes.
+    Explicitly flag any test case that is out of scope for the current Acceptance Criteria, relies on placeholder payloads such as
+    '{ ... }' or '...many objects...', or combines multiple possible outcomes in a single row instead of stating one falsifiable result.
+    Also flag formatting issues that would make the test suite hard to consume, including malformed markdown tables or inconsistent section structure.
+  expected_output: >
+    A markdown audit report with these sections: Coverage Summary, Missing Test Coverage, Weak or Generic Test Cases,
+    Traceability Gaps, Out-of-Scope Test Cases, High-Priority Additions, and Overall Verdict.
+    The report must explicitly name missing fields, rules, criteria categories, or status codes that are not adequately covered.
+  agent: reviewer
+
+task_revise_test_suite:
+  description: >
+    Revise the original test suite using the Acceptance Criteria from the earlier task, the audit report from the previous task,
+    and this API specification: '{api_specification}'. Keep the valid parts of the original suite, but fix the specific gaps found by the reviewer.
+    Add missing cases, strengthen vague rows, improve specification traceability, and replace generic placeholders with exact field names,
+    representative values, and expected validation outcomes. Do not produce a short summary of fixes. Produce a corrected and more complete suite.
+    Stay strictly within the scope of the current Acceptance Criteria and the in-scope API behavior they describe.
+    Do not add tests for other endpoints, resources, or APIs unless they are explicitly referenced by the current Acceptance Criteria.
+    Ensure every acceptance-criteria bullet is covered by at least one test row, and add more than one row when a criterion implies multiple distinct validations.
+    Remove or rewrite any row that uses placeholders like '{ ... }', '...many objects...', or broad labels such as 'valid payload'.
+    Every row must have one concrete expected result, not multiple alternative outcomes.
+    Format the revised output as structured markdown sections, not as a markdown table.
+  expected_output: >
+    A revised markdown test suite grouped by Positive Cases, Negative Cases, and Boundary Edge Cases.
+    The revised suite must resolve the high-priority gaps identified in the audit report and preserve strong existing cases where appropriate.
+    For each test case, use this exact section structure:
+    Test Case ID
+    Category
+    Endpoint or Operation
+    Preconditions
+    Test Data
+    Steps
+    Expected Result
+    Specification Traceability
+    The Specification Traceability section must map each test case to a specific acceptance-criteria bullet or criterion topic, not just a general section.
+  agent: test_engineer
